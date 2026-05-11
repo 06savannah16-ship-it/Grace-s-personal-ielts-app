@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="雅思单词">
+  <title>雅思单词</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      background: #f2f2f7;
+      color: #1c1c1e;
+      min-height: 100vh;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* ── Tab Bar ── */
+    .tab-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(249,249,249,0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid #d1d1d6;
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 100;
+    }
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 8px;
+      cursor: pointer;
+      color: #8e8e93;
+      font-size: 10px;
+      gap: 3px;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+    .tab-item.active { color: #007aff; }
+    .tab-icon { font-size: 22px; line-height: 1; }
+
+    /* ── Pages ── */
+    .page { display: none; padding: 16px; padding-top: 20px; }
+    .page.active { display: block; }
+
+    .page-header {
+      font-size: 30px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: -0.5px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    /* ── Form ── */
+    .input-label {
+      font-size: 13px;
+      color: #8e8e93;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+    .input-group { margin-bottom: 14px; }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #e5e5ea;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: #007aff;
+      background: white;
+    }
+    textarea { height: 76px; resize: none; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.85; }
+    .btn-primary { background: #007aff; color: white; }
+    .btn-success { background: #34c759; color: white; }
+    .btn-danger  { background: #ff3b30; color: white; }
+    .btn-outline {
+      background: white;
+      color: #007aff;
+      border: 1.5px solid #007aff;
+    }
+    .btn-row { display: flex; gap: 12px; }
+    .btn-row .btn { flex: 1; }
+
+    /* ── Flashcard ── */
+    .study-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .progress-text { color: #8e8e93; font-size: 14px; }
+    .flip-hint { color: #8e8e93; font-size: 13px; text-align: center; margin-bottom: 14px; }
+
+    .flashcard-wrap {
+      perspective: 1200px;
+      height: 240px;
+      margin-bottom: 16px;
+    }
+    .flashcard {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(.4,0,.2,1);
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.13);
+    }
+    .fc-front {
+      background: linear-gradient(145deg, #5b6af7, #9b59b6);
+      color: white;
+    }
+    .fc-back {
+      background: white;
+      transform: rotateY(180deg);
+    }
+    .fc-word  { font-size: 38px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+    .fc-sub   { font-size: 14px; opacity: 0.75; }
+    .fc-meaning { font-size: 26px; font-weight: 700; color: #007aff; text-align: center; margin-bottom: 10px; }
+    .fc-example { font-size: 14px; color: #8e8e93; text-align: center; font-style: italic; line-height: 1.5; }
+
+    /* Session complete */
+    .complete-wrap {
+      text-align: center;
+      padding: 50px 20px;
+    }
+    .complete-icon  { font-size: 72px; margin-bottom: 16px; }
+    .complete-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+    .complete-sub   { color: #8e8e93; font-size: 15px; margin-bottom: 28px; }
+
+    /* ── Word List ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .stat-num   { font-size: 28px; font-weight: 700; color: #007aff; }
+    .stat-label { font-size: 11px; color: #8e8e93; margin-top: 3px; }
+
+    .word-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f2f2f7;
+    }
+    .word-item:last-child { border-bottom: none; }
+    .word-info { flex: 1; }
+    .word-en {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-known {
+      font-size: 11px;
+      background: #d1f5dc;
+      color: #1a7a3a;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-weight: 600;
+    }
+    .word-zh { font-size: 13px; color: #8e8e93; margin-top: 2px; }
+    .del-btn {
+      background: none; border: none;
+      color: #ff3b30; font-size: 22px;
+      cursor: pointer; padding: 4px 8px;
+      line-height: 1;
+    }
+
+    /* ── Notes ── */
+    .note-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #f2f2f7;
+    }
+    .note-item:last-child { border-bottom: none; }
+    .note-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .note-text { font-size: 15px; line-height: 1.5; flex: 1; }
+    .note-date { font-size: 12px; color: #c7c7cc; margin-left: 8px; white-space: nowrap; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: #8e8e93;
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 15px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      top: 24px; left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(0,0,0,0.72);
+      color: white;
+      padding: 10px 22px;
+      border-radius: 20px;
+      font-size: 14px;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ════════════════ ADD ════════════════ -->
+<div id="page-add" class="page active">
+  <div class="page-header">添加单词</div>
+  <div class="card">
+    <div class="input-group">
+      <div class="input-label">英文单词</div>
+      <input type="text" id="in-word" placeholder="e.g. abundant" autocomplete="off" autocapitalize="none">
+    </div>
+    <div class="input-group">
+      <div class="input-label">中文释义</div>
+      <input type="text" id="in-meaning" placeholder="e.g. 丰富的，大量的">
+    </div>
+    <div class="input-group">
+      <div class="input-label">例句（可选）</div>
+      <textarea id="in-example" placeholder="e.g. The region has abundant natural resources."></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="addWord()">添加</button>
+  </div>
+</div>
+
+<!-- ════════════════ STUDY ════════════════ -->
+<div id="page-study" class="page">
+  <div class="page-header">背诵</div>
+
+  <div id="study-main">
+    <div class="study-meta">
+      <span class="progress-text" id="study-progress"></span>
+    </div>
+    <div class="flip-hint">点击卡片翻转查看释义</div>
+
+    <div class="flashcard-wrap">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="fc-face fc-front">
+          <div class="fc-word" id="fc-word"></div>
+          <div class="fc-sub">轻触翻转</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-meaning" id="fc-meaning"></div>
+          <div class="fc-example" id="fc-example"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-danger"  onclick="markWord(false)">还不会 ✗</button>
+      <button class="btn btn-success" onclick="markWord(true)">认识了 ✓</button>
+    </div>
+  </div>
+
+  <div id="study-empty" class="empty" style="display:none">
+    <div class="empty-icon">📚</div>
+    <div class="empty-text">还没有单词，先去添加一些吧</div>
+  </div>
+
+  <div id="study-done" class="complete-wrap" style="display:none">
+    <div class="complete-icon">🎉</div>
+    <div class="complete-title">本轮完成！</div>
+    <div class="complete-sub" id="done-sub"></div>
+    <button class="btn btn-primary" onclick="startStudy()">再来一轮</button>
+  </div>
+</div>
+
+<!-- ════════════════ LIST ════════════════ -->
+<div id="page-list" class="page">
+  <div class="page-header">单词本</div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="st-total">0</div>
+      <div class="stat-label">总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="st-known">0</div>
+      <div class="stat-label">已掌握</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="st-unknown">0</div>
+      <div class="stat-label">待复习</div>
+    </div>
+  </div>
+  <div class="card" id="word-list"></div>
+</div>
+
+<!-- ════════════════ NOTES ════════════════ -->
+<div id="page-notes" class="page">
+  <div class="page-header">随记</div>
+  <div class="card">
+    <div class="input-group" style="margin-bottom:12px">
+      <textarea id="note-input" placeholder="记录任何想法、生词、语法笔记……" style="height:100px"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="addNote()">保存笔记</button>
+  </div>
+  <div class="card" id="note-list"></div>
+</div>
+
+<!-- ════════════════ TAB BAR ════════════════ -->
+<div class="tab-bar">
+  <button class="tab-item active" onclick="go('add')"   id="tab-add">
+    <span class="tab-icon">➕</span><span>添加</span>
+  </button>
+  <button class="tab-item" onclick="go('study')" id="tab-study">
+    <span class="tab-icon">🃏</span><span>背诵</span>
+  </button>
+  <button class="tab-item" onclick="go('list')"  id="tab-list">
+    <span class="tab-icon">📖</span><span>单词本</span>
+  </button>
+  <button class="tab-item" onclick="go('notes')" id="tab-notes">
+    <span class="tab-icon">📝</span><span>随记</span>
+  </button>
+</div>
+
+<script>
+/* ── Storage ── */
+const store = {
+  words() { return JSON.parse(localStorage.getItem('ielts_words') || '[]'); },
+  saveWords(d) { localStorage.setItem('ielts_words', JSON.stringify(d)); },
+  notes() { return JSON.parse(localStorage.getItem('ielts_notes') || '[]'); },
+  saveNotes(d) { localStorage.setItem('ielts_notes', JSON.stringify(d)); }
+};
+
+/* ── Tab navigation ── */
+function go(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.getElementById('tab-'  + tab).classList.add('active');
+  if (tab === 'study') startStudy();
+  if (tab === 'list')  renderList();
+  if (tab === 'notes') renderNotes();
+}
+
+/* ── Add Word ── */
+function addWord() {
+  const word    = document.getElementById('in-word').value.trim();
+  const meaning = document.getElementById('in-meaning').value.trim();
+  const example = document.getElementById('in-example').value.trim();
+  if (!word || !meaning) { toast('请填写单词和释义'); return; }
+
+  const words = store.words();
+  if (words.some(w => w.word.toLowerCase() === word.toLowerCase())) {
+    toast('这个单词已存在'); return;
+  }
+  words.push({ id: Date.now(), word: word.toLowerCase(), meaning, example, known: false });
+  store.saveWords(words);
+
+  document.getElementById('in-word').value    = '';
+  document.getElementById('in-meaning').value = '';
+  document.getElementById('in-example').value = '';
+  document.getElementById('in-word').focus();
+  toast(`"${word}" 已添加 ✓`);
+}
+
+/* ── Flashcard ── */
+let queue = [], idx = 0, sessionKnown = 0, flipped = false;
+
+function startStudy() {
+  const words = store.words();
+  document.getElementById('study-main').style.display  = words.length ? 'block' : 'none';
+  document.getElementById('study-empty').style.display = words.length ? 'none'  : 'block';
+  document.getElementById('study-done').style.display  = 'none';
+  if (!words.length) return;
+
+  queue = [...words].sort((a, b) => a.known - b.known);
+  idx = 0; sessionKnown = 0;
+  showCard();
+}
+
+function showCard() {
+  if (idx >= queue.length) { endStudy(); return; }
+  const w = queue[idx];
+  document.getElementById('fc-word').textContent    = w.word;
+  document.getElementById('fc-meaning').textContent = w.meaning;
+  document.getElementById('fc-example').textContent = w.example || '';
+  document.getElementById('study-progress').textContent = (idx + 1) + ' / ' + queue.length;
+  flipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+}
+
+function flipCard() {
+  flipped = !flipped;
+  document.getElementById('flashcard').classList.toggle('flipped', flipped);
+}
+
+function markWord(known) {
+  const words = store.words();
+  const wi = words.findIndex(w => w.id === queue[idx].id);
+  if (wi !== -1) { words[wi].known = known; store.saveWords(words); }
+  if (known) sessionKnown++;
+  idx++;
+  setTimeout(showCard, 80);
+}
+
+function endStudy() {
+  document.getElementById('study-main').style.display = 'none';
+  document.getElementById('study-done').style.display = 'block';
+  document.getElementById('done-sub').textContent =
+    `认识 ${sessionKnown} 个 · 需复习 ${queue.length - sessionKnown} 个`;
+}
+
+/* ── Word List ── */
+function renderList() {
+  const words = store.words();
+  const known = words.filter(w => w.known).length;
+  document.getElementById('st-total').textContent   = words.length;
+  document.getElementById('st-known').textContent   = known;
+  document.getElementById('st-unknown').textContent = words.length - known;
+
+  const el = document.getElementById('word-list');
+  if (!words.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📖</div><div class="empty-text">单词本是空的</div></div>';
+    return;
+  }
+  el.innerHTML = [...words].reverse().map(w => `
+    <div class="word-item">
+      <div class="word-info">
+        <div class="word-en">${w.word}${w.known ? ' <span class="badge-known">已掌握</span>' : ''}</div>
+        <div class="word-zh">${w.meaning}</div>
+      </div>
+      <button class="del-btn" onclick="delWord(${w.id})">×</button>
+    </div>`).join('');
+}
+
+function delWord(id) {
+  store.saveWords(store.words().filter(w => w.id !== id));
+  renderList();
+  toast('已删除');
+}
+
+/* ── Notes ── */
+function addNote() {
+  const text = document.getElementById('note-input').value.trim();
+  if (!text) { toast('请输入内容'); return; }
+  const notes = store.notes();
+  notes.unshift({ id: Date.now(), text, date: new Date().toLocaleDateString('zh-CN') });
+  store.saveNotes(notes);
+  document.getElementById('note-input').value = '';
+  renderNotes();
+  toast('已保存');
+}
+
+function renderNotes() {
+  const notes = store.notes();
+  const el = document.getElementById('note-list');
+  if (!notes.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><div class="empty-text">还没有笔记</div></div>';
+    return;
+  }
+  el.innerHTML = notes.map(n => `
+    <div class="note-item">
+      <div class="note-header">
+        <div class="note-text">${n.text.replace(/\n/g, '<br>')}</div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="note-date">${n.date}</span>
+          <button class="del-btn" onclick="delNote(${n.id})">×</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function delNote(id) {
+  store.saveNotes(store.notes().filter(n => n.id !== id));
+  renderNotes();
+  toast('已删除');
+}
+
+/* ── Toast ── */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ── Enter on input ── */
+document.getElementById('in-word').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('in-meaning').focus();
+});
+document.getElementById('in-meaning').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('in-example').focus();
+});
+</script>
+</body>
+</html>
